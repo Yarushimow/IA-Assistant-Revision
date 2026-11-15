@@ -1,11 +1,20 @@
 """v4 : l'API web de l'assistant de révision."""
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from load import load_fiches, chunk_fiche
 from search import load_or_build_index
 from rag import repondre, GeminiIndisponible
 
 app = FastAPI(title="Assistant de révision IA")
+
+# CORS : quelles pages web ont le droit d'appeler l'API depuis un navigateur.
+# En développement, on accepte tout ("*"). À la mise en ligne, on mettra SEULEMENT l'adresse du site P2-PLUS.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET"],
+)
 
 # ---------- Chargé UNE seule fois, au démarrage du serveur ----------
 chunks = []

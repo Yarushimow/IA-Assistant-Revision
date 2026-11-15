@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assistant de révision</title>
+  <!-- marked : transforme le Markdown (tableaux, gras…) en HTML -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+    .zone-question { display: flex; gap: 8px; }
+    #question { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 16px; font-size: 16px; cursor: pointer; }
+    #resultat table { border-collapse: collapse; margin: 12px 0; }
+    #resultat th, #resultat td { border: 1px solid #ccc; padding: 4px 10px; text-align: center; }
+    .sources { color: #666; font-size: 14px; }
+    .erreur { color: #c0392b; }
+  </style>
+</head>
+<body>
+  <h1>🧠 Pose ta question à tes fiches</h1>
+
+  <div class="zone-question">
+    <input id="question" placeholder="Ex : Qu'est-ce qu'une bascule JK ?">
+    <button onclick="poser()">Demander</button>
+  </div>
+
+  <div id="resultat"></div>
+
+  <script>
+    const API = "http://127.0.0.1:8000";     // l'adresse de ton API (locale pour l'instant)
+
+    async function poser() {
+      const q = document.getElementById("question").value.trim();
+      if (!q) return;                                         // question vide : on ne fait rien
+
+      const zone = document.getElementById("resultat");
+      zone.innerHTML = "<p>⏳ Recherche dans tes fiches…</p>";
+
+      try {
+        // 1. Appeler l'API (la question est encodée pour l'URL : espaces, accents, « ? »…)
+        const reponse = await fetch(`${API}/question?q=${encodeURIComponent(q)}`);
+        const data = await reponse.json();
+
+        // 2. L'API a renvoyé une erreur (400, 503…) : on affiche son message
+        if (!reponse.ok) {
+          zone.innerHTML = `<p class="erreur">⚠️ ${data.detail}</p>`;
+          return;
+        }
+
+        // 3. La réponse, transformée de Markdown en HTML
+        let html = marked.parse(data.reponse);
+
+        // 4. Les sources, SAUF si l'assistant n'a rien trouvé (elles n'auraient aucun rapport)
+        if (!data.reponse.startsWith("Je ne trouve pas")) {
+          html += "<p class='sources'><b>Sources :</b></p><ul class='sources'>";
+          for (const s of data.sources) {
+            html += `<li>${s.fiche} › ${s.section}</li>`;
+          }
+          html += "</ul>";
+        }
+        zone.innerHTML = html;
+
+      } catch (erreur) {
+        // fetch lui-même a échoué : l'API ne répond pas du tout
+        zone.innerHTML = "<p class='erreur'>⚠️ Impossible de joindre l'assistant. L'API est-elle lancée ?</p>";
+      }
+    }
+
+    // Appuyer sur Entrée = cliquer sur « Demander »
+    document.getElementById("question").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") poser();
+    });
+  </script>
+</body>
+</html>
