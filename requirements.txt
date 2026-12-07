@@ -1,5 +1,6 @@
 sentence-transformers
 numpy
+scikit-learn
 ollama
 python-dotenv
 google-genai

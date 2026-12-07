@@ -1,8 +1,8 @@
 # Assistant de révision IA – EFREI P2-PLUS
 
-Un assistant qui répond à mes questions de cours **à partir de mes propres fiches de révision** : il retrouve les passages pertinents, puis un LLM rédige la réponse en citant la fiche et la section d'où elle vient. Un classifieur entraîné par moi devine aussi la matière d'une question.
+Un assistant qui répond à mes questions de cours **à partir de mes propres fiches de révision** : il retrouve les passages pertinents, puis un LLM rédige la réponse en citant la fiche et la section d'où elle vient. Un classifieur entraîné par moi devine aussi la matière d'une question. L'assistant est utilisable en ligne de commande, par une **API web**, depuis **mon site de révision** et dans une **interface Gradio**.
 
-> Projet perso de Yoan DAI (EFREI Paris, P2-PLUS), en cours de construction. Version actuelle : **v3, classifieur de matière (88 % de précision)**.
+> Projet perso de Yoan DAI (EFREI Paris, P2-PLUS). Version actuelle : **v4, l'assistant devient un service web** (API, intégration au site, interface Gradio) ; mise en ligne publique prévue fin décembre 2026.
 
 ## Démo
 
@@ -53,7 +53,33 @@ Deux LLM sont branchés derrière une seule fonction `generer()` :
 
 **Classifieur de matière** (`src/classifieur.py`) : une régression logistique (scikit-learn) entraînée par moi pour deviner la matière d'une question parmi les 7.
 
+**Trois portes d'entrée, un seul cœur** (v4) : la ligne de commande, l'API et l'interface Gradio appellent toutes la même fonction `repondre()`.
+
+```
+Site P2-PLUS (page « Assistant IA ») ──fetch──▶ API FastAPI (src/api.py) ──┐
+Interface Gradio (src/app_gradio.py) ──────────────────────────────────────┼──▶ repondre() : recherche e5 → prompt → Gemini / Mistral
+Ligne de commande (src/rag.py) ────────────────────────────────────────────┘
+```
+
 ## Résultats
+
+### v4 : de script Python à service web
+
+**Une API web** (`src/api.py`, FastAPI) : `GET /question?q=...&fournisseur=gemini` renvoie la réponse et les sources en JSON. Les fiches et l'index sont chargés **une seule fois**, au démarrage du serveur, et la documentation interactive est générée automatiquement sur `/docs`. L'API a été pensée pour **échouer proprement** :
+
+| Situation | Réponse de l'API |
+|---|---|
+| Question normale | **200**, avec la réponse et les 3 sources |
+| Fournisseur inconnu | **400**, avec un message qui dit comment corriger |
+| Question hors des fiches | **200**, « Je ne trouve pas la réponse dans tes fiches. » |
+| Modèle Gemini surchargé | bascule automatique sur le modèle suivant |
+| Aucun modèle disponible | **503**, « réessaie dans quelques instants » |
+
+**Un vrai bug trouvé en route.** L'API restait parfois bloquée plus de 2 minutes. En isolant le problème (l'API ou Gemini ?), puis en testant chaque modèle avec une limite de temps (`src/diagnostic_gemini.py`), j'ai découvert que **le modèle de secours n'existait plus** : il renvoyait une erreur 404 que le code n'attrapait même pas. Correction : une liste de 4 modèles **testés**, un timeout de 30 s, 2 essais par modèle, et une exception à moi (`GeminiIndisponible`) que l'API transforme en 503.
+
+**Intégration à mon site de révision** ([P2-PLUS](https://yarushimow.github.io/P2-PLUS/), MkDocs Material) : une page « Assistant IA » appelle l'API avec `fetch`, transforme la réponse Markdown en HTML (les tableaux prennent le style du site, en mode clair comme en sombre), masque les sources quand l'assistant n'a rien trouvé, et affiche un message clair si l'API ne répond pas. Le composant a d'abord été testé seul (`web/assistant.html`) avant d'être intégré. Côté API, le **CORS** autorise le navigateur à lire les réponses.
+
+**Une interface Gradio** (`src/app_gradio.py`) : une démo qu'on peut essayer sans rien installer, qui expose aussi une route d'API pour le site. Elle est prévue pour Hugging Face Spaces : les Spaces Docker (FastAPI) y sont devenus payants, mais un Space Gradio sur ZeroGPU reste gratuit.
 
 ### v3 : un classifieur de matière, entraîné par moi
 
@@ -113,6 +139,7 @@ Un mini-jeu de 12 questions (`src/test_questions.py`, devenu mon jeu de dévelop
 - **Jeu de test** : 40 questions, donc une question vaut 2,5 points ; les sections acceptées ont été choisies par moi.
 - **Mistral 7B en local** : invente souvent malgré les consignes ; ses réponses sont à vérifier.
 - **Gemini** : dépend des serveurs de Google (erreurs 503 aux heures de pointe, quotas du niveau gratuit).
+- **Service web** : pour l'instant, l'API tourne sur mon PC ; la page du site ne fonctionne que lorsqu'elle est lancée. Le CORS accepte toutes les origines en développement, il sera limité à l'adresse du site à la mise en ligne. Une fois en ligne, le Space Gradio gratuit se met en veille s'il n'est pas utilisé.
 
 ## Ce que j'ai appris
 
@@ -121,6 +148,8 @@ Un mini-jeu de 12 questions (`src/test_questions.py`, devenu mon jeu de dévelop
 - **Toujours regarder ses données brutes**, et leur répartition : un export avait créé de faux titres de section, et un déséquilibre entre matières coûtait 36 points au classifieur.
 - **Un LLM peut se tromper avec assurance.** Le RAG et la consigne « dis-le si tu ne sais pas » rendent les réponses vérifiables, mais leur qualité dépend d'abord de la recherche.
 - **Un chiffre global ne suffit pas.** 78 % de précision cachait 40 % sur les matières de maths : il faut toujours regarder le détail par classe et comprendre **pourquoi** le modèle se trompe.
+- **Un plan B jamais testé n'est pas un plan B.** Mon modèle de secours était retiré depuis le début, et personne ne l'avait remarqué. Un service doit aussi échouer proprement : un timeout sur chaque appel réseau, des codes HTTP clairs, des messages utiles.
+- **Diagnostiquer avant de corriger.** Isoler la pièce qui bloque, rendre l'erreur visible, lire un Traceback de bas en haut.
 
 ## Lancer le projet
 
@@ -140,7 +169,13 @@ python src/comparer_llm.py                                     # compare les deu
 
 # Classifieur de matière
 python src/classifieur.py                                      # entraîne et compare les 3 modèles
+
+# Service web (v4)
+uvicorn api:app --reload --app-dir src                         # API → http://127.0.0.1:8000/docs
+python src/app_gradio.py                                       # interface Gradio → http://127.0.0.1:7860
 ```
+
+Avec l'API lancée, la page de test `web/assistant.html` s'ouvre directement dans le navigateur.
 
 - **Ollama** : installer [Ollama](https://ollama.com), puis `ollama pull mistral`.
 - **Gemini** : créer une clé gratuite sur Google AI Studio et l'ajouter dans un fichier `.env` à la racine : `GEMINI_API_KEY=...`. Ce fichier est ignoré par Git.
@@ -157,4 +192,8 @@ Le premier lancement télécharge le modèle d'embeddings (environ 1,1 Go) et co
 - [x] v1 – Réponse rédigée par un LLM (RAG) avec citation des sources, Gemini et Mistral 7B en local
 - [x] v2 – Évaluation sur un jeu de test de 40 questions (recall@3) et amélioration de la recherche : 75 % → 85 %
 - [x] v3 – Classifieur de matière entraîné (scikit-learn) : 42 % → 88 % de précision
-- [ ] v4 – Intégration à mon site de révision P2-PLUS et mise en ligne
+- [ ] v4 – L'assistant devient un service web
+  - [x] API FastAPI (codes 200 / 400 / 503, modèles de secours testés, timeout)
+  - [x] Intégration à mon site de révision P2-PLUS
+  - [x] Interface Gradio (démo + API)
+  - [ ] Mise en ligne publique sur Hugging Face Spaces (fin décembre 2026)
