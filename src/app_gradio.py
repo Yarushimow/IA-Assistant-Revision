@@ -41,6 +41,9 @@ def question(q):
     except GeminiIndisponible:
         raise gr.Error("L'assistant est surchargé, réessaie dans quelques instants.")
 
+    # DIAGNOSTIC (temporaire) : ce que la recherche a trouvé, visible dans les logs du Space
+    print("RECHERCHE :", [(round(float(score), 2), p["section"]) for score, p in resultats], flush=True)
+
     # Rien trouvé : pas de sources (elles n'auraient aucun rapport avec la question)
     if texte.startswith("Je ne trouve pas"):
         return texte, ""
