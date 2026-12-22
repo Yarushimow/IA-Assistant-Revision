@@ -16,7 +16,9 @@ short_description: RAG sur mes fiches de révision EFREI (e5 + Gemini)
 
 Un assistant qui répond à mes questions de cours **à partir de mes propres fiches de révision** : il retrouve les passages pertinents, puis un LLM rédige la réponse en citant la fiche et la section d'où elle vient. Un classifieur entraîné par moi devine aussi la matière d'une question. L'assistant est utilisable en ligne de commande, par une **API web**, depuis **mon site de révision** et dans une **interface Gradio**.
 
-> Projet perso de Yoan DAI (EFREI Paris, P2-PLUS). Version actuelle : **v4, l'assistant devient un service web** (API, intégration au site, interface Gradio) ; mise en ligne publique prévue fin décembre 2026.
+> Projet perso de Yoan DAI (EFREI Paris, P2-PLUS). Version actuelle : **v4, l'assistant est en ligne**.
+
+**🚀 Essayer la démo : [huggingface.co/spaces/Yarushimow/assistant-revision](https://huggingface.co/spaces/Yarushimow/assistant-revision)** (gratuit, sans inscription ; le Space s'endort quand personne ne l'utilise, la première question peut prendre 1 à 3 minutes). L'assistant est aussi intégré à mon site de révision : [yarushimow.github.io/P2-PLUS/assistant](https://yarushimow.github.io/P2-PLUS/assistant/).
 
 ## Démo
 
@@ -70,9 +72,9 @@ Deux LLM sont branchés derrière une seule fonction `generer()` :
 **Trois portes d'entrée, un seul cœur** (v4) : la ligne de commande, l'API et l'interface Gradio appellent toutes la même fonction `repondre()`.
 
 ```
-Site P2-PLUS (page « Assistant IA ») ──fetch──▶ API FastAPI (src/api.py) ──┐
-Interface Gradio (src/app_gradio.py) ──────────────────────────────────────┼──▶ repondre() : recherche e5 → prompt → Gemini / Mistral
-Ligne de commande (src/rag.py) ────────────────────────────────────────────┘
+Site P2-PLUS (page « Assistant IA ») ──client Gradio──▶ Interface Gradio (src/app_gradio.py), en ligne ──┐
+Page de test web/assistant.html ──fetch──▶ API FastAPI (src/api.py), en local ───────────────────────────┼──▶ repondre() : recherche e5 → prompt → Gemini / Mistral
+Ligne de commande (src/rag.py) ──────────────────────────────────────────────────────────────────────────┘
 ```
 
 ## Résultats
@@ -93,7 +95,9 @@ Ligne de commande (src/rag.py) ────────────────�
 
 **Intégration à mon site de révision** ([P2-PLUS](https://yarushimow.github.io/P2-PLUS/), MkDocs Material) : une page « Assistant IA » appelle l'API avec `fetch`, transforme la réponse Markdown en HTML (les tableaux prennent le style du site, en mode clair comme en sombre), masque les sources quand l'assistant n'a rien trouvé, et affiche un message clair si l'API ne répond pas. Le composant a d'abord été testé seul (`web/assistant.html`) avant d'être intégré. Côté API, le **CORS** autorise le navigateur à lire les réponses.
 
-**Une interface Gradio** (`src/app_gradio.py`) : une démo qu'on peut essayer sans rien installer, qui expose aussi une route d'API pour le site. Elle est prévue pour Hugging Face Spaces : les Spaces Docker (FastAPI) y sont devenus payants, mais un Space Gradio sur ZeroGPU reste gratuit.
+**Une interface Gradio, en ligne** (`src/app_gradio.py`) : une démo qu'on peut essayer sans rien installer, qui expose aussi une route d'API (`/question`). Elle tourne sur un **Space Hugging Face** : les Spaces Docker (FastAPI) y sont devenus payants, mais un Space Gradio sur **ZeroGPU** reste gratuit. La clé Gemini y est un **secret** du serveur : elle n'apparaît ni dans le code ni chez les visiteurs. Le même dépôt Git est envoyé vers GitHub (`origin`) et vers le Space (`hf`). Mon site appelle maintenant le Space avec le client JavaScript de Gradio, chargé seulement à la première question : la page fonctionne partout, sans mon PC.
+
+**Un bug qui n'existait qu'en production.** En ligne, l'assistant répondait « Je ne trouve pas » même à « Qu'est-ce qu'une bascule JK ? ». Le RAG a bien réagi (il n'a rien inventé), mais quelque chose cassait la recherche. Un `print` de diagnostic dans les logs du Space a montré des scores **tous à 0,0** : le vecteur de la question était nul. Cause : ZeroGPU « emballe » pour le GPU le modèle e5 après le calcul de l'index (ligne `ZeroGPU tensors packing 1.11G`), et en dehors d'une fonction `@spaces.GPU`, ce modèle ne calcule plus rien. Correction : forcer le processeur quand la variable `SPACE_ID` existe. Encoder une question sur le processeur est instantané, et le quota de GPU gratuit reste intact.
 
 ### v3 : un classifieur de matière, entraîné par moi
 
@@ -153,7 +157,8 @@ Un mini-jeu de 12 questions (`src/test_questions.py`, devenu mon jeu de dévelop
 - **Jeu de test** : 40 questions, donc une question vaut 2,5 points ; les sections acceptées ont été choisies par moi.
 - **Mistral 7B en local** : invente souvent malgré les consignes ; ses réponses sont à vérifier.
 - **Gemini** : dépend des serveurs de Google (erreurs 503 aux heures de pointe, quotas du niveau gratuit).
-- **Service web** : pour l'instant, l'API tourne sur mon PC ; la page du site ne fonctionne que lorsqu'elle est lancée. Le CORS accepte toutes les origines en développement, il sera limité à l'adresse du site à la mise en ligne. Une fois en ligne, le Space Gradio gratuit se met en veille s'il n'est pas utilisé.
+- **Démo en ligne** : le Space gratuit s'endort quand il n'est pas utilisé ; à son réveil, il retélécharge le modèle e5 (1,1 Go) et recalcule l'index (1 à 3 minutes). Quand les modèles Gemini sont saturés (erreurs 503 et 504), une réponse peut prendre jusqu'à une minute : la bascule de secours fonctionne, mais attend avant de changer de modèle. Piste : échouer plus vite (moins d'essais, délai plus court), à mesurer avant et après.
+- **API FastAPI** : elle reste un outil local (avec Ollama) ; son CORS accepte toutes les origines.
 
 ## Ce que j'ai appris
 
@@ -164,6 +169,8 @@ Un mini-jeu de 12 questions (`src/test_questions.py`, devenu mon jeu de dévelop
 - **Un chiffre global ne suffit pas.** 78 % de précision cachait 40 % sur les matières de maths : il faut toujours regarder le détail par classe et comprendre **pourquoi** le modèle se trompe.
 - **Un plan B jamais testé n'est pas un plan B.** Mon modèle de secours était retiré depuis le début, et personne ne l'avait remarqué. Un service doit aussi échouer proprement : un timeout sur chaque appel réseau, des codes HTTP clairs, des messages utiles.
 - **Diagnostiquer avant de corriger.** Isoler la pièce qui bloque, rendre l'erreur visible, lire un Traceback de bas en haut.
+- **Ce qui marche en local peut casser en production.** Rendre visible ce qui est caché (les sources masquées, les scores), formuler une hypothèse, la vérifier, puis corriger. Et vérifier que le serveur tourne bien la nouvelle version (la date de démarrage dans les logs).
+- **Vérifier les conditions d'un service gratuit le jour J** : elles changent (les Spaces Docker sont devenus payants entre la conception et la mise en ligne).
 
 ## Lancer le projet
 
@@ -206,8 +213,8 @@ Le premier lancement télécharge le modèle d'embeddings (environ 1,1 Go) et co
 - [x] v1 – Réponse rédigée par un LLM (RAG) avec citation des sources, Gemini et Mistral 7B en local
 - [x] v2 – Évaluation sur un jeu de test de 40 questions (recall@3) et amélioration de la recherche : 75 % → 85 %
 - [x] v3 – Classifieur de matière entraîné (scikit-learn) : 42 % → 88 % de précision
-- [ ] v4 – L'assistant devient un service web
+- [x] v4 – L'assistant devient un service web, en ligne
   - [x] API FastAPI (codes 200 / 400 / 503, modèles de secours testés, timeout)
   - [x] Intégration à mon site de révision P2-PLUS
   - [x] Interface Gradio (démo + API)
-  - [ ] Mise en ligne publique sur Hugging Face Spaces (fin décembre 2026)
+  - [x] Mise en ligne publique sur Hugging Face Spaces (ZeroGPU, gratuit)
