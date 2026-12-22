@@ -1,3 +1,17 @@
+---
+title: Assistant de révision IA
+emoji: 🧠
+colorFrom: indigo
+colorTo: blue
+sdk: gradio
+sdk_version: 6.32.0
+python_version: "3.12"
+app_file: src/app_gradio.py
+pinned: false
+license: mit
+short_description: RAG sur mes fiches de révision EFREI (e5 + Gemini)
+---
+
 # Assistant de révision IA – EFREI P2-PLUS
 
 Un assistant qui répond à mes questions de cours **à partir de mes propres fiches de révision** : il retrouve les passages pertinents, puis un LLM rédige la réponse en citant la fiche et la section d'où elle vient. Un classifieur entraîné par moi devine aussi la matière d'une question. L'assistant est utilisable en ligne de commande, par une **API web**, depuis **mon site de révision** et dans une **interface Gradio**.
