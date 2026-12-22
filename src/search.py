@@ -1,5 +1,6 @@
 """Étape 2 : embeddings + recherche sémantique."""
 import hashlib
+import os
 import sys
 from pathlib import Path
 
@@ -18,8 +19,17 @@ DATA_DIR = Path(__file__).parent.parent / "data"
 INDEX_PATH = DATA_DIR / "index.npy"                  # les vecteurs
 EMPREINTE_PATH = DATA_DIR / "index_empreinte.txt"    # l'empreinte des textes qui ont servi à les calculer
 
+# Sur un Space Hugging Face (la variable SPACE_ID existe), on force le processeur :
+# avec ZeroGPU, un modèle placé sur le GPU en dehors d'une fonction @spaces.GPU
+# renvoie des vecteurs nuls (bug du 22 déc. : tous les scores à 0.0).
+# Sur mon PC, None = choix automatique (la carte graphique si elle est disponible).
+if os.getenv("SPACE_ID"):
+    DEVICE = "cpu"
+else:
+    DEVICE = None
+
 # On charge le modèle UNE seule fois, au lancement du fichier
-model = SentenceTransformer(MODEL_NAME)
+model = SentenceTransformer(MODEL_NAME, device=DEVICE)
 
 
 def texte_a_encoder(passage: dict) -> str:
