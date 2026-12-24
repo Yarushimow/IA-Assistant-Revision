@@ -16,8 +16,11 @@ PREFIXE_PASSAGE = "passage: "
 # Historique : MiniLM → 5/10 (mini-test) ; MPNet (sans préfixes) → 75 % de recall@3 (jeu de test)
 
 DATA_DIR = Path(__file__).parent.parent / "data"
-INDEX_PATH = DATA_DIR / "index.npy"                  # les vecteurs
+INDEX_PATH = DATA_DIR / "index.npy"                  # les vecteurs des 7 fiches (v0 à v4)
 EMPREINTE_PATH = DATA_DIR / "index_empreinte.txt"    # l'empreinte des textes qui ont servi à les calculer
+# v5 : l'index de tout le site, calculé à l'avance sur mon PC et envoyé tout prêt au Space
+INDEX_SITE_PATH = DATA_DIR / "index_site.npy"
+EMPREINTE_SITE_PATH = DATA_DIR / "index_site_empreinte.txt"
 
 # Sur un Space Hugging Face (la variable SPACE_ID existe), on force le processeur :
 # avec ZeroGPU, un modèle placé sur le GPU en dehors d'une fonction @spaces.GPU
@@ -55,20 +58,22 @@ def calculer_empreinte(chunks: list[dict]) -> str:
     return h.hexdigest()
 
 
-def load_or_build_index(chunks: list[dict]):
+def load_or_build_index(chunks: list[dict], index_path: Path = INDEX_PATH,
+                        empreinte_path: Path = EMPREINTE_PATH):
     """Recharge l'index si l'empreinte n'a pas changé, sinon le reconstruit et le sauvegarde."""
     empreinte = calculer_empreinte(chunks)
 
-    if INDEX_PATH.exists() and EMPREINTE_PATH.exists():
-        ancienne = EMPREINTE_PATH.read_text(encoding="utf-8")
+    if index_path.exists() and empreinte_path.exists():
+        ancienne = empreinte_path.read_text(encoding="utf-8")
         if empreinte == ancienne:
             print("Index chargé depuis le disque")
-            return np.load(INDEX_PATH)
+            return np.load(index_path)
         print("Index périmé (fiches ou modèle modifiés) : on le reconstruit")
 
-    embeddings = build_index(chunks)
-    np.save(INDEX_PATH, embeddings)
-    EMPREINTE_PATH.write_text(empreinte, encoding="utf-8")
+    # float16 : deux fois moins lourd que float32, les scores ne bougent qu'à la 3e décimale
+    embeddings = build_index(chunks).astype(np.float16)
+    np.save(index_path, embeddings)
+    empreinte_path.write_text(empreinte, encoding="utf-8")
     print("Index construit et sauvegardé")
     return embeddings
 

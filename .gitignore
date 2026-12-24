@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 *.npy
+!data/index_site.npy
 *.pkl
 .env
 data/index_empreinte.txt

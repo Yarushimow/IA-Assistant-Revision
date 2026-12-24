@@ -1,7 +1,9 @@
 """Étape 1 : charger les fiches et les découper en passages (chunks)."""
+import json
 from pathlib import Path
 
 DATA_DIR = Path(__file__).parent.parent / "data" / "fiches"
+PASSAGES_SITE = Path(__file__).parent.parent / "data" / "passages_site.json"   # v5, produit par importer_site.py
 
 def load_fiches(data_dir: Path = DATA_DIR) -> list[dict]:
     """Renvoie une liste de {"source": nom_du_fichier, "text": contenu}."""
@@ -14,6 +16,10 @@ def load_fiches(data_dir: Path = DATA_DIR) -> list[dict]:
 
     return fiches                                   # 6. renvoyer la liste complète
 
+
+def load_passages_site(chemin: Path = PASSAGES_SITE) -> list[dict]:
+    """v5 : les passages de tout le site P2-PLUS, déjà découpés par importer_site.py."""
+    return json.loads(chemin.read_text(encoding="utf-8"))
 
 
 def chunk_fiche(fiche: dict, max_chars: int = 800) -> list[dict]:
@@ -63,4 +69,3 @@ if __name__ == "__main__":
     chunks = [c for f in fiches for c in chunk_fiche(f)]
     print(f"{len(chunks)} passages")
     print(chunks[0])
-
