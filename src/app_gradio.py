@@ -1,4 +1,4 @@
-"""v4 : interface Gradio de l'assistant (démo en ligne sur Hugging Face Spaces, ZeroGPU)."""
+"""v5 : interface Gradio de l'assistant (démo en ligne sur Hugging Face Spaces, ZeroGPU), sur tout le site P2-PLUS."""
 # ZeroGPU : le module `spaces` doit être importé AVANT torch (donc avant search.py),
 # et le Space doit contenir au moins une fonction @spaces.GPU, sinon il refuse de démarrer.
 # En local, ce module n'est pas installé : on s'en passe.
@@ -10,15 +10,20 @@ except ImportError:
 
 import gradio as gr
 
-from load import load_fiches, chunk_fiche
-from search import load_or_build_index
+from load import load_passages_site
+from search import load_or_build_index, INDEX_SITE_PATH, EMPREINTE_SITE_PATH
 from rag import repondre, GeminiIndisponible
 
 # ---------- Chargé UNE seule fois, au démarrage ----------
-chunks = []
-for fiche in load_fiches():
-    chunks.extend(chunk_fiche(fiche))
-embeddings = load_or_build_index(chunks)
+# v5 : tout le site (336 pages) ; l'index est déjà calculé (data/index_site.npy) : chargé en 1 s
+chunks = load_passages_site()
+embeddings = load_or_build_index(chunks, INDEX_SITE_PATH, EMPREINTE_SITE_PATH)
+
+# Formules : $...$ dans le texte, $$...$$ sur une ligne à part (comme sur le site)
+LATEX = [
+    {"left": "$$", "right": "$$", "display": True},
+    {"left": "$", "right": "$", "display": False},
+]
 
 
 if SUR_HUGGING_FACE:
@@ -45,27 +50,33 @@ def question(q):
     if texte.startswith("Je ne trouve pas"):
         return texte, ""
 
+    # Chaque source est un lien Markdown [texte](adresse) vers la page du cours
     lignes = ["**Sources :**"]
     for score, passage in resultats:
-        lignes.append(f"- {passage['source']} › {passage['section']} ({score:.2f})")
+        lignes.append(f"- [{passage['source']} › {passage['section']}]({passage['url']})")
     return texte, "\n".join(lignes)
 
 
 # ---------- L'interface ----------
 with gr.Blocks(title="Assistant de révision IA") as demo:
     gr.Markdown(
-        "# 🧠 Pose ta question à mes fiches\n"
-        "Assistant RAG sur mes fiches de révision EFREI (P2-PLUS) : recherche sémantique "
-        "(e5 multilingue) puis rédaction par Gemini, **uniquement** à partir des passages trouvés. "
-        "S'il ne trouve rien, il le dit."
+        "# 🧠 Pose ta question à mes cours\n"
+        "Assistant RAG sur **tout mon site de révision** EFREI P2-PLUS (336 pages : cours, TD, fiches, annales) : "
+        "recherche sémantique (e5 multilingue), puis explication par Gemini, **uniquement** à partir des passages "
+        "trouvés. S'il ne trouve rien, il le dit. Chaque source renvoie à la page du cours."
     )
-    champ = gr.Textbox(label="Ta question", placeholder="Ex : Qu'est-ce qu'une bascule JK ?")
+    champ = gr.Textbox(label="Ta question", placeholder="Ex : C'est quoi le théorème d'Ampère ?")
     bouton = gr.Button("Demander", variant="primary")
-    reponse = gr.Markdown()
+    reponse = gr.Markdown(latex_delimiters=LATEX)
     sources = gr.Markdown()
 
     gr.Examples(
-        ["Qu'est-ce qu'une bascule JK ?", "Quelles sont les 7 couches du modèle OSI ?"],
+        [
+            "C'est quoi le théorème d'Ampère ?",
+            "Qu'est-ce qu'une bascule JK ?",
+            "Comment supprimer un élément d'une liste chaînée ?",
+            "Quelle est la capitale de l'Australie ?",
+        ],
         inputs=champ,
     )
 

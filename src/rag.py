@@ -7,8 +7,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
 
-from load import load_fiches, chunk_fiche
-from search import load_or_build_index, search
+from load import load_fiches, chunk_fiche, load_passages_site
+from search import load_or_build_index, search, INDEX_SITE_PATH, EMPREINTE_SITE_PATH
 
 load_dotenv()                                  # lit le fichier .env (clé Gemini)
 
@@ -17,14 +17,16 @@ MODELE_OLLAMA = "mistral"                      # local, téléchargé avec « ol
 # (3.8 retiré : 503 et 504 à répétition ; 2.5 retiré par Google : 404 pour les nouveaux comptes)
 MODELES_GEMINI = ["gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
 
-# Les règles du jeu : envoyées comme consignes « system », séparées de la demande
-CONSIGNES = """Tu es un assistant de révision pour un étudiant ingénieur.
-Réponds à la question en utilisant UNIQUEMENT les extraits de fiches fournis.
-- L'étudiant ne voit pas les extraits : recopie dans ta réponse les informations utiles qu'ils contiennent (tables, formules, commandes, définitions).
-- Si les extraits ne contiennent pas la réponse, dis : « Je ne trouve pas la réponse dans tes fiches. »
-- N'invente rien et n'ajoute aucune connaissance extérieure.
+# Les règles du jeu : envoyées comme consignes « system », séparées de la demande.
+# v5 : l'assistant peut EXPLIQUER avec ses mots (la forme), mais tous les FAITS viennent des extraits (le fond).
+CONSIGNES = """Tu es un assistant de révision pour un étudiant ingénieur (EFREI, prépa intégrée).
+Réponds à sa question à partir des extraits de SES cours fournis.
+- Explique avec tes propres mots, de façon pédagogique : l'idée principale d'abord, puis les détails utiles (formule, conditions d'application, exemple) s'ils figurent dans les extraits.
+- Tous les faits (définitions, formules, valeurs, commandes, méthodes) doivent venir des extraits. N'ajoute aucune formule ni aucun fait qui n'y figure pas.
+- Écris les formules en LaTeX, entre $...$ dans le texte ou $$...$$ sur une ligne à part, comme dans les extraits.
+- Si les extraits ne permettent pas de répondre, dis exactement : « Je ne trouve pas la réponse dans tes cours. »
 - À la fin, indique entre crochets les extraits utilisés, par exemple [Extrait 1].
-- Réponds en français, de façon claire et concise."""
+- Réponds en français, de façon claire et concise (une dizaine de lignes, sauf si un tableau est nécessaire)."""
 
 
 class GeminiIndisponible(Exception):
@@ -106,23 +108,33 @@ def repondre(question: str, chunks: list[dict], embeddings, fournisseur: str = "
 
 
 if __name__ == "__main__":
-    # On lit les arguments : « --gemini » choisit le modèle, le reste forme la question
+    # On lit les arguments : « --gemini » choisit le modèle, « --site » la base, le reste forme la question
     arguments = sys.argv[1:]
     fournisseur = "ollama"
     if "--gemini" in arguments:
         fournisseur = "gemini"
         arguments.remove("--gemini")
+    base = "fiches"
+    if "--site" in arguments:
+        base = "site"
+        arguments.remove("--site")
     question = " ".join(arguments) or "Qu'est-ce qu'une bascule JK ?"
 
-    chunks = []
-    for fiche in load_fiches():
-        chunks.extend(chunk_fiche(fiche))
-    embeddings = load_or_build_index(chunks)
+    if base == "site":
+        # v5 : tout le site P2-PLUS (passages et index déjà prêts dans data/)
+        chunks = load_passages_site()
+        embeddings = load_or_build_index(chunks, INDEX_SITE_PATH, EMPREINTE_SITE_PATH)
+    else:
+        # v0 à v4 : les 7 fiches
+        chunks = []
+        for fiche in load_fiches():
+            chunks.extend(chunk_fiche(fiche))
+        embeddings = load_or_build_index(chunks)
 
     texte, resultats = repondre(question, chunks, embeddings, fournisseur)
 
-    print(f"\nRÉPONSE ({fournisseur}) :\n")
+    print(f"\nRÉPONSE ({fournisseur}, base : {base}) :\n")
     print(texte)
     print("\nSOURCES :")
     for score, passage in resultats:
-        print(f"  [{score:.2f}] {passage['source']} › {passage['section']}")
+        print(f"  [{score:.2f}] {passage['source']} › {passage['section']}  {passage.get('url', '')}")
