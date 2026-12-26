@@ -1,0 +1,184 @@
+[
+ {
+  "question": "C'est quoi le théorème d'Ampère ?",
+  "pages": [
+   "champs-em/cours/chapitre-5-ampere",
+   "champs-em/td/td-5-theoreme-ampere",
+   "champs-em/fiches/fiche-magnetostatique"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Quelles sont les 7 couches du modèle OSI ?",
+  "pages": [
+   "reseaux-1/cours/chapitre-1-fondamentaux-modeles",
+   "reseaux-1/fiches/fiche-modeles"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Comment trouver l'adresse du réseau à partir d'une adresse IP et de son masque ?",
+  "pages": [
+   "reseaux-1/cours/chapitre-2-adressage-ip",
+   "reseaux-1/fiches/fiche-adressage",
+   "reseaux-1/fiches/fiche-essentielle-de"
+  ],
+  "difficulte": "moyen"
+ },
+ {
+  "question": "Pourquoi utiliser UDP plutôt que TCP pour un appel vidéo ?",
+  "pages": [
+   "reseaux-1/cours/chapitre-4-services",
+   "reseaux-1/fiches/fiche-services"
+  ],
+  "difficulte": "difficile"
+ },
+ {
+  "question": "Si plusieurs lignes de la table de routage correspondent à une destination, laquelle est utilisée ?",
+  "pages": [
+   "reseaux-1/cours/chapitre-3-routage",
+   "reseaux-1/fiches/fiche-routage",
+   "reseaux-1/fiches/fiche-essentielle-de"
+  ],
+  "difficulte": "difficile"
+ },
+ {
+  "question": "Comment déterminiser un automate fini ?",
+  "pages": [
+   "automates-finis/cours/chapitre-2-determinisation",
+   "automates-finis/fiches/fiche-automates"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Comment obtenir un automate équivalent avec le moins d'états possible ?",
+  "pages": [
+   "automates-finis/cours/chapitre-6-minimisation",
+   "automates-finis/fiches/fiche-automates"
+  ],
+  "difficulte": "difficile"
+ },
+ {
+  "question": "Que représentent les cardinalités dans un modèle entité-association ?",
+  "pages": [
+   "bdd-1/cours/chapitre-1-mcd",
+   "bdd-1/td/td-1-mcd"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Quelle est la différence entre WHERE et HAVING en SQL ?",
+  "pages": [
+   "bdd-1/cours/chapitre-4-algebre-sql",
+   "bdd-1/fiches/fiche-sql"
+  ],
+  "difficulte": "moyen"
+ },
+ {
+  "question": "Quelle est la différence entre une classe abstraite et une interface en Java ?",
+  "pages": [
+   "java-1/cours/chapitre-4-abstraites-interfaces",
+   "java-1/fiches/fiche-java"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Pourquoi rendre les attributs d'une classe privés et passer par des méthodes pour y accéder ?",
+  "pages": [
+   "java-1/cours/chapitre-2-encapsulation",
+   "java-1/fiches/fiche-java"
+  ],
+  "difficulte": "difficile"
+ },
+ {
+  "question": "Que dit le premier principe de la thermodynamique ?",
+  "pages": [
+   "thermodynamique/cours/chapitre-2-premier-principe",
+   "thermodynamique/fiches/fiche-thermo"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Quel est le meilleur rendement possible pour un moteur qui fonctionne entre une source chaude et une source froide ?",
+  "pages": [
+   "thermodynamique/cours/chapitre-4-machines-thermiques",
+   "thermodynamique/fiches/fiche-thermo"
+  ],
+  "difficulte": "difficile"
+ },
+ {
+  "question": "À quoi sert une analyse en composantes principales ?",
+  "pages": [
+   "analyse-de-donnees/cours/chapitre-4-acp",
+   "analyse-de-donnees/td/td-4-acp"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Comment construire un intervalle de confiance pour une moyenne ?",
+  "pages": [
+   "analyse-de-donnees/cours/chapitre-2-estimation",
+   "analyse-de-donnees/fiches/fiche-analyse-donnees"
+  ],
+  "difficulte": "moyen"
+ },
+ {
+  "question": "Comment résoudre numériquement f(x) = 0 avec la méthode de Newton ?",
+  "pages": [
+   "modelisation-mathematique/cours/chapitre-1-equations-non-lineaires",
+   "modelisation-mathematique/fiches/fiche-modelisation"
+  ],
+  "difficulte": "moyen"
+ },
+ {
+  "question": "Pourquoi un signal revient-il en arrière quand il arrive au bout d'un câble ?",
+  "pages": [
+   "canaux-de-transmission/cours/chapitre-1-phenomenes-physiques",
+   "canaux-de-transmission/cours/chapitre-2-reflexions-multiples",
+   "canaux-de-transmission/cours/chapitre-3-regime-sinusoidal",
+   "canaux-de-transmission/fiches/fiche-canaux"
+  ],
+  "difficulte": "difficile"
+ },
+ {
+  "question": "Quelles sont les quatre équations de Maxwell ?",
+  "pages": [
+   "propagation-em/cours/chapitre-2-maxwell",
+   "propagation-em/fiches/fiche-propagation"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Comment récupérer des données depuis une API en JavaScript ?",
+  "pages": [
+   "programmation-web-1/cours/chapitre-5-javascript-avance",
+   "programmation-web-1/fiches/fiche-web"
+  ],
+  "difficulte": "moyen"
+ },
+ {
+  "question": "Qu'est-ce que l'effet photoélectrique ?",
+  "pages": [
+   "physique-moderne/cours/chapitre-4-onde-matiere",
+   "physique-moderne/fiches/fiche-quantique"
+  ],
+  "difficulte": "facile"
+ },
+ {
+  "question": "Quand faut-il faire une rotation dans un arbre AVL ?",
+  "pages": [
+   "sdd-prog2/cours/chapitre-5-abr-avl",
+   "sdd-prog2/fiches/fiche-avl"
+  ],
+  "difficulte": "moyen"
+ },
+ {
+  "question": "Comment calculer le champ magnétique créé par une spire parcourue par un courant ?",
+  "pages": [
+   "champs-em/cours/chapitre-4-biot-savart",
+   "champs-em/fiches/fiche-magnetostatique",
+   "champs-em/td/td-4-champ-magnetique"
+  ],
+  "difficulte": "moyen"
+ }
+]
