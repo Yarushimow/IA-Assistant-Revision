@@ -8,7 +8,7 @@ from google import genai
 from google.genai import errors, types
 
 from load import load_fiches, chunk_fiche, load_passages_site
-from search import load_or_build_index, search, INDEX_SITE_PATH, EMPREINTE_SITE_PATH
+from search import load_or_build_index, search, elargir, INDEX_SITE_PATH, EMPREINTE_SITE_PATH
 
 load_dotenv()                                  # lit le fichier .env (clé Gemini)
 
@@ -16,6 +16,9 @@ MODELE_OLLAMA = "mistral"                      # local, téléchargé avec « ol
 # En ligne, du préféré au dernier recours, TESTÉS le 8 nov. avec diagnostic_gemini.py
 # (3.8 retiré : 503 et 504 à répétition ; 2.5 retiré par Google : 404 pour les nouveaux comptes)
 MODELES_GEMINI = ["gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
+
+# v5 : température basse = réponses stables (même question → même réponse), au lieu de réponses variées
+TEMPERATURE = 0.1
 
 # Les règles du jeu : envoyées comme consignes « system », séparées de la demande.
 # v5 : l'assistant peut EXPLIQUER avec ses mots (la forme), mais tous les FAITS viennent des extraits (le fond).
@@ -65,7 +68,7 @@ def generer_gemini(consignes: str, prompt: str) -> str:
             reponse = client.models.generate_content(
                 model=modele,
                 contents=prompt,
-                config=types.GenerateContentConfig(system_instruction=consignes),
+                config=types.GenerateContentConfig(system_instruction=consignes, temperature=TEMPERATURE),
             )
             return reponse.text                                   # ça a marché : on sort tout de suite
         except errors.APIError as e:
@@ -89,6 +92,7 @@ def generer(consignes: str, prompt: str, fournisseur: str) -> str:
                 {"role": "system", "content": consignes},
                 {"role": "user", "content": prompt},
             ],
+            options={"temperature": TEMPERATURE},
         )
         return reponse.message.content
 
@@ -100,11 +104,12 @@ def generer(consignes: str, prompt: str, fournisseur: str) -> str:
 
 
 def repondre(question: str, chunks: list[dict], embeddings, fournisseur: str = "ollama") -> tuple[str, list]:
-    """Pipeline RAG complet : chercher les passages, construire le prompt, faire répondre le LLM."""
-    resultats = search(question, chunks, embeddings)          # R : Retrieval
-    prompt = construire_prompt(question, resultats)            # A : Augmentation
+    """Pipeline RAG complet : chercher les passages, les élargir à leur section, faire répondre le LLM."""
+    resultats = search(question, chunks, embeddings)          # R : Retrieval (des morceaux précis)
+    contexte = elargir(resultats, chunks)                          # v5 : chaque morceau → sa section autour
+    prompt = construire_prompt(question, contexte)             # A : Augmentation (avec le contexte élargi)
     texte = generer(CONSIGNES, prompt, fournisseur)            # G : Generation
-    return texte, resultats
+    return texte, resultats                                    # les sources restent les morceaux trouvés
 
 
 if __name__ == "__main__":

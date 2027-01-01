@@ -36,7 +36,14 @@ model = SentenceTransformer(MODEL_NAME, device=DEVICE)
 
 
 def texte_a_encoder(passage: dict) -> str:
-    """Le texte réellement encodé pour un passage : préfixe + titre de section + texte."""
+    """Le texte réellement encodé pour un passage : préfixe + (titre de la page) + titre de section + texte.
+
+    v5 : pour les passages du site (ils ont une "url"), on ajoute le titre de la PAGE. Sinon, un passage
+    « Énergie interne » du chapitre « Premier principe » ne sait pas qu'il parle du premier principe
+    (bug du 1er janv.). Les 7 fiches gardent l'ancien format : leurs résultats de la v2 restent comparables.
+    """
+    if "url" in passage:
+        return PREFIXE_PASSAGE + passage["source"] + " › " + passage["section"] + " : " + passage["text"]
     return PREFIXE_PASSAGE + passage["section"] + " : " + passage["text"]
 
 
@@ -101,6 +108,43 @@ def search(question: str, chunks: list[dict], embeddings, top_k: int = 3,
         if len(resultats) == top_k:                      # on a assez de passages : on s'arrête
             break
     return resultats
+
+
+def elargir(resultats: list[tuple[float, dict]], chunks: list[dict],
+            max_chars: int = 2500) -> list[tuple[float, dict]]:
+    """v5 : on cherche PRÉCIS (un morceau), mais on donne au LLM le CONTEXTE (la section).
+
+    Pour chaque passage trouvé, renvoie un passage « élargi » : les morceaux voisins de la même section,
+    autour du morceau trouvé, dans la limite de max_chars caractères (bug du 24 déc. : le tableau
+    des 7 couches OSI était dans un morceau voisin, écarté par « une place par section »).
+    """
+    elargis = []
+    for score, passage in resultats:
+        # Tous les morceaux de la même section de la même page, dans l'ordre du document
+        section = [c for c in chunks
+                   if c["source"] == passage["source"] and c["section"] == passage["section"]
+                   and c.get("url") == passage.get("url")]
+        pos = section.index(passage)                # la position du morceau trouvé dans sa section
+        debut, fin = pos, pos + 1                   # on garde section[debut:fin], au départ le morceau seul
+        taille = len(passage["text"])
+
+        # On ajoute alternativement le voisin d'avant et celui d'après, tant que ça tient
+        while True:
+            ajoute = False
+            if debut > 0 and taille + len(section[debut - 1]["text"]) <= max_chars:
+                debut -= 1
+                taille += len(section[debut]["text"])
+                ajoute = True
+            if fin < len(section) and taille + len(section[fin]["text"]) <= max_chars:
+                taille += len(section[fin]["text"])
+                fin += 1
+                ajoute = True
+            if not ajoute:                          # plus aucun voisin ne tient : on s'arrête
+                break
+
+        texte = "\n\n".join(c["text"] for c in section[debut:fin])
+        elargis.append((score, {**passage, "text": texte}))     # une COPIE du passage, avec le texte élargi
+    return elargis
 
 
 if __name__ == "__main__":

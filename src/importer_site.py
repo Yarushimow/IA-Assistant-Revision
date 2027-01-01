@@ -15,9 +15,11 @@ SORTIE = Path(__file__).parent.parent / "data" / "passages_site.json"
 
 
 def page_a_ignorer(chemin: Path, docs: Path) -> bool:
-    """Les pages qu'on n'importe pas : la section TP chiffrée (privée) et les brouillons (_xxx.md)."""
+    """Les pages qu'on n'importe pas : la section TP chiffrée (privée), les brouillons (_xxx.md),
+    et les sommaires (index.md : « Plan du cours », « Fiches de révision »…), qui citent tous les sujets
+    sans en expliquer aucun et prenaient des places dans le top 3 (bug du 1er janv. : « premier principe »)."""
     relatif = chemin.relative_to(docs).as_posix()
-    return "/tp/" in relatif or chemin.name.startswith("_")
+    return "/tp/" in relatif or chemin.name.startswith("_") or chemin.name == "index.md"
 
 
 def adresse(chemin: Path, docs: Path) -> str:
